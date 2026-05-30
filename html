@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BIOMA · Simulador de Formulación Antiséptica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,400&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a1310;
+  --bg2:#0d1a15;
+  --panel:rgba(22,38,32,0.55);
+  --panel-solid:#142219;
+  --line:rgba(120,180,150,0.14);
+  --line2:rgba(120,180,150,0.28);
+  --txt:#e7f0ea;
+  --txt-dim:#90a89c;
+  --txt-faint:#5e7468;
+  --lime:#aef25b;
+  --lime-dim:#7fb83e;
+  --cyan:#4fd1c8;
+  --amber:#f2b84b;
+  --red:#ff6b5e;
+  --gold:#e0a83a;
+  --mono:'IBM Plex Mono',monospace;
+  --disp:'Fraunces',serif;
+  --body:'Archivo',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--body);
+  background:var(--bg);
+  color:var(--txt);
+  line-height:1.5;
+  min-height:100vh;
+  background-image:
+    radial-gradient(circle at 15% 0%, rgba(80,160,110,0.10), transparent 45%),
+    radial-gradient(circle at 90% 15%, rgba(60,180,170,0.08), transparent 40%),
+    repeating-linear-gradient(0deg, transparent 0 39px, rgba(120,180,150,0.025) 39px 40px),
+    repeating-linear-gradient(90deg, transparent 0 39px, rgba(120,180,150,0.025) 39px 40px);
+}
+.wrap{max-width:1480px;margin:0 auto;padding:28px 22px 60px}
+
+/* Header */
+header{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  flex-wrap:wrap;gap:18px;
+  border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:26px;
+}
+.brand{display:flex;align-items:center;gap:16px}
+.logo{
+  width:52px;height:52px;border-radius:14px;flex-shrink:0;position:relative;
+  background:radial-gradient(circle at 35% 30%, #1b3a2b, #0c1d15);
+  border:1px solid var(--line2);
+  display:grid;place-items:center;overflow:hidden;
+}
+.logo::after{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 50%, transparent 22%, rgba(174,242,91,0.12) 23% 24%, transparent 25%),
+             radial-gradient(circle at 30% 65%, rgba(174,242,91,0.5) 8%, transparent 9%),
+             radial-gradient(circle at 68% 40%, rgba(79,209,200,0.5) 6%, transparent 7%),
+             radial-gradient(circle at 60% 72%, rgba(224,168,58,0.5) 5%, transparent 6%);
+}
+.logo span{font-family:var(--disp);font-size:26px;color:var(--lime);z-index:2;font-weight:600}
+h1{font-family:var(--disp);font-weight:500;font-size:30px;letter-spacing:-0.02em;line-height:1}
+h1 i{font-style:italic;color:var(--lime)}
+.subtitle{font-size:12.5px;color:var(--txt-dim);font-family:var(--mono);margin-top:6px;letter-spacing:0.02em}
+.badge{
+  font-family:var(--mono);font-size:11px;color:var(--cyan);
+  border:1px solid var(--line2);border-radius:999px;padding:7px 14px;
+  background:rgba(79,209,200,0.06);white-space:nowrap;
+}
+.badge b{color:var(--lime)}
+
+/* Grid */
+.grid{display:grid;grid-template-columns:340px 1fr 300px;gap:20px;align-items:start}
+@media(max-width:1180px){.grid{grid-template-columns:1fr 1fr;}.sim-col{grid-column:1/-1;order:-1}}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+
+.panel{
+  background:var(--panel);border:1px solid var(--line);border-radius:18px;
+  backdrop-filter:blur(12px);padding:20px;
+}
+.panel-title{
+  font-family:var(--mono);font-size:11px;letter-spacing:0.14em;text-transform:uppercase;
+  color:var(--txt-faint);margin-bottom:16px;display:flex;align-items:center;gap:8px;
+}
+.panel-title::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--lime);box-shadow:0 0 8px var(--lime)}
+
+/* Component sliders */
+.comp{padding:13px 0;border-bottom:1px solid var(--line)}
+.comp:last-child{border-bottom:none;padding-bottom:0}
+.comp-head{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 3px rgba(255,255,255,0.04)}
+.comp-name{font-size:13.5px;font-weight:600;flex:1;line-height:1.25}
+.comp-sub{font-size:10.5px;color:var(--txt-faint);font-family:var(--mono)}
+.info-btn{
+  width:18px;height:18px;border-radius:50%;border:1px solid var(--line2);
+  background:none;color:var(--txt-dim);font-size:11px;cursor:pointer;flex-shrink:0;
+  font-family:var(--disp);font-style:italic;transition:.2s;line-height:1;
+}
+.info-btn:hover{color:var(--lime);border-color:var(--lime)}
+.slider-row{display:flex;align-items:center;gap:12px}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;flex:1;height:5px;border-radius:5px;
+  background:rgba(120,180,150,0.18);outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:17px;height:17px;border-radius:50%;
+  background:var(--lime);box-shadow:0 0 10px rgba(174,242,91,0.6);cursor:grab;
+  border:2px solid var(--bg);
+}
+input[type=range]::-moz-range-thumb{
+  width:17px;height:17px;border-radius:50%;background:var(--lime);
+  border:2px solid var(--bg);box-shadow:0 0 10px rgba(174,242,91,0.6);cursor:grab;
+}
+.val{font-family:var(--mono);font-size:13px;color:var(--lime);min-width:62px;text-align:right;font-weight:500}
+.val small{color:var(--txt-faint);font-size:10px}
+.sci{
+  display:none;margin-top:10px;font-size:11.5px;line-height:1.55;color:var(--txt-dim);
+  background:rgba(0,0,0,0.22);border-left:2px solid var(--lime-dim);padding:9px 11px;border-radius:0 8px 8px 0;
+}
+.sci.open{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(-3px)}to{opacity:1}}
+
+.opt-label{font-family:var(--mono);font-size:10px;letter-spacing:0.12em;color:var(--txt-faint);
+  text-transform:uppercase;margin:18px 0 4px;padding-top:14px;border-top:1px dashed var(--line2)}
+
+.actions{display:flex;gap:9px;margin-top:18px;flex-wrap:wrap}
+button.act{
+  flex:1;min-width:120px;font-family:var(--body);font-weight:600;font-size:12.5px;
+  border:none;border-radius:11px;padding:12px;cursor:pointer;transition:.18s;
+}
+.btn-apply{background:var(--lime);color:#0a1310}
+.btn-apply:hover{filter:brightness(1.1);box-shadow:0 4px 20px rgba(174,242,91,0.3)}
+.btn-reset{background:rgba(120,180,150,0.12);color:var(--txt);border:1px solid var(--line2)}
+.btn-reset:hover{background:rgba(120,180,150,0.2)}
+.btn-opt{background:rgba(79,209,200,0.12);color:var(--cyan);border:1px solid rgba(79,209,200,0.3);width:100%;margin-top:9px}
+.btn-opt:hover{background:rgba(79,209,200,0.2)}
+
+/* Simulation */
+.sim-col{display:flex;flex-direction:column;gap:16px}
+.stage-wrap{
+  position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--line2);
+  background:#1a0f08;box-shadow:inset 0 0 60px rgba(0,0,0,0.5);aspect-ratio:1/0.78;
+}
+canvas{display:block;width:100%;height:100%}
+.scope-label{
+  position:absolute;top:12px;left:14px;font-family:var(--mono);font-size:10px;
+  color:rgba(255,255,255,0.55);letter-spacing:0.1em;z-index:3;
+  text-shadow:0 1px 3px rgba(0,0,0,0.8);
+}
+.scope-label b{color:var(--lime)}
+.mag{
+  position:absolute;top:12px;right:14px;font-family:var(--mono);font-size:10px;
+  color:rgba(255,255,255,0.55);z-index:3;text-shadow:0 1px 3px rgba(0,0,0,0.8);
+  border:1px solid rgba(255,255,255,0.2);padding:3px 8px;border-radius:6px;
+}
+.kill-overlay{
+  position:absolute;bottom:0;left:0;right:0;padding:14px 16px;z-index:3;
+  background:linear-gradient(transparent, rgba(8,16,12,0.92));
+  display:flex;align-items:flex-end;justify-content:space-between;gap:14px;
+}
+.kill-num{font-family:var(--disp);font-size:44px;line-height:0.9;font-weight:500}
+.kill-num small{font-family:var(--mono);font-size:13px;color:var(--txt-dim);display:block;font-weight:400;margin-top:3px}
+.legend{display:flex;flex-direction:column;gap:5px;font-size:10.5px}
+.legend-item{display:flex;align-items:center;gap:7px;font-family:var(--mono);color:rgba(255,255,255,0.8)}
+.legend-item .lg-dot{width:9px;height:9px;border-radius:50%}
+.legend-item span{min-width:24px;text-align:right;color:var(--lime)}
+
+/* Metrics */
+.metric{margin-bottom:16px}
+.metric:last-child{margin-bottom:0}
+.metric-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.metric-label{font-size:12px;color:var(--txt-dim)}
+.metric-val{font-family:var(--mono);font-size:14px;font-weight:600}
+.bar{height:7px;border-radius:7px;background:rgba(120,180,150,0.14);overflow:hidden;position:relative}
+.bar-fill{height:100%;border-radius:7px;transition:width .5s cubic-bezier(.2,.8,.2,1),background .3s}
+.bar.band::after{
+  content:"";position:absolute;top:-2px;bottom:-2px;left:60%;width:20%;
+  background:rgba(174,242,91,0.12);border-left:1px dashed var(--lime-dim);
+  border-right:1px dashed var(--lime-dim);
+}
+.metric-note{font-size:10.5px;font-family:var(--mono);color:var(--txt-faint);margin-top:5px}
+.chip{
+  display:inline-block;font-family:var(--mono);font-size:10px;padding:2px 8px;border-radius:6px;
+  margin-top:6px;
+}
+.chip.ok{background:rgba(174,242,91,0.14);color:var(--lime)}
+.chip.bad{background:rgba(255,107,94,0.14);color:var(--red)}
+
+/* Recommendations */
+.reco-panel{margin-top:22px}
+.reco-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.reco-avatar{
+  width:42px;height:42px;border-radius:12px;flex-shrink:0;position:relative;
+  background:linear-gradient(135deg,#1b3a2b,#0c1d15);border:1px solid var(--line2);
+  display:grid;place-items:center;font-family:var(--disp);font-size:20px;color:var(--lime);
+}
+.reco-avatar::before{
+  content:"";position:absolute;inset:-3px;border-radius:14px;
+  background:conic-gradient(from 0deg,var(--lime),var(--cyan),var(--lime));
+  z-index:-1;opacity:.4;filter:blur(6px);animation:spin 6s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.reco-name{font-family:var(--disp);font-size:17px;font-weight:500}
+.reco-role{font-family:var(--mono);font-size:10.5px;color:var(--txt-faint);letter-spacing:0.05em}
+.reco-list{display:grid;gap:11px;grid-template-columns:1fr 1fr}
+@media(max-width:760px){.reco-list{grid-template-columns:1fr}}
+.reco{
+  display:flex;gap:11px;padding:13px 15px;border-radius:13px;font-size:13px;line-height:1.5;
+  border:1px solid var(--line);background:rgba(0,0,0,0.18);animation:fade .3s ease;
+}
+.reco-icon{font-family:var(--mono);font-weight:600;flex-shrink:0;width:22px;height:22px;border-radius:7px;
+  display:grid;place-items:center;font-size:13px}
+.reco.ok{border-color:rgba(174,242,91,0.25)}
+.reco.ok .reco-icon{background:rgba(174,242,91,0.16);color:var(--lime)}
+.reco.warn{border-color:rgba(242,184,75,0.25)}
+.reco.warn .reco-icon{background:rgba(242,184,75,0.16);color:var(--amber)}
+.reco.bad{border-color:rgba(255,107,94,0.28)}
+.reco.bad .reco-icon{background:rgba(255,107,94,0.16);color:var(--red)}
+.reco b{color:var(--txt)}
+
+.disclaimer{font-family:var(--mono);font-size:10.5px;color:var(--txt-faint);
+  margin-top:22px;text-align:center;line-height:1.7;border-top:1px solid var(--line);padding-top:18px}
+.disclaimer b{color:var(--txt-dim)}
+
+.tag{font-family:var(--mono);font-size:9.5px;padding:2px 6px;border-radius:5px;
+  background:rgba(120,180,150,0.1);color:var(--txt-dim);margin-left:6px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="logo"><span>β</span></div>
+      <div>
+        <h1>BIOMA <i>Lab</i></h1>
+        <div class="subtitle">simulador de formulación antiséptica · cultivo de microbiota cutánea</div>
+      </div>
+    </div>
+    <div class="badge">Modo: <b>foam-ready</b> · objetivo: desinfección de piel</div>
+  </header>
+
+  <div class="grid">
+
+    <!-- ====== CONTROLES ====== -->
+    <div class="panel">
+      <div class="panel-title">Formulación · componentes</div>
+      <div id="components"></div>
+
+      <div class="opt-label">Aditivos opcionales</div>
+      <div id="optionals"></div>
+
+      <div class="actions">
+        <button class="act btn-apply" id="applyBtn">▸ Aplicar fórmula</button>
+        <button class="act btn-reset" id="resetBtn">↺ Recultivar</button>
+      </div>
+      <button class="act btn-opt" id="optBtn">✦ Cargar receta óptima (espuma · 70%)</button>
+    </div>
+
+    <!-- ====== SIMULACIÓN ====== -->
+    <div class="sim-col">
+      <div class="stage-wrap">
+        <div class="scope-label">EPIDERMIS · <b id="liveCount">—</b> ufc visibles</div>
+        <div class="mag">400×</div>
+        <canvas id="stage"></canvas>
+        <div class="kill-overlay">
+          <div>
+            <div class="kill-num" id="killNum" style="color:var(--txt-dim)">—<small>eficacia desinfectante</small></div>
+          </div>
+          <div class="legend" id="legend"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====== MÉTRICAS ====== -->
+    <div class="panel">
+      <div class="panel-title">Lectura del lote</div>
+
+      <div class="metric">
+        <div class="metric-top"><span class="metric-label">Alcohol final <span class="tag">v/v</span></span><span class="metric-val" id="alcVal">—</span></div>
+        <div class="bar band"><div class="bar-fill" id="alcBar"></div></div>
+        <div class="metric-note" id="alcNote">rango bactericida: 60–80%</div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-top"><span class="metric-label">Peróxido H₂O₂ final</span><span class="metric-val" id="perVal">—</span></div>
+        <div class="bar"><div class="bar-fill" id="perBar"></div></div>
+        <div class="metric-note" id="perNote">OMS: 0.125% (antiesporas)</div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-top"><span class="metric-label">Eficacia bactericida</span><span class="metric-val" id="effVal">—</span></div>
+        <div class="bar"><div class="bar-fill" id="effBar"></div></div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-top"><span class="metric-label">Consistencia <span class="tag">cP</span></span><span class="metric-val" id="viscVal">—</span></div>
+        <div class="bar"><div class="bar-fill" id="viscBar"></div></div>
+        <div id="foamChip"></div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-top"><span class="metric-label">Aroma</span><span class="metric-val" id="aromaVal">—</span></div>
+        <div class="bar"><div class="bar-fill" id="aromaBar"></div></div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-top"><span class="metric-label">Cuidado de la piel</span><span class="metric-val" id="skinVal">—</span></div>
+        <div class="bar"><div class="bar-fill" id="skinBar"></div></div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-top"><span class="metric-label">Volumen total</span><span class="metric-val" id="totVal">—</span></div>
+        <div class="metric-note" id="ratioNote"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== RECOMENDACIONES ====== -->
+  <div class="panel reco-panel">
+    <div class="reco-head">
+      <div class="reco-avatar">β</div>
+      <div>
+        <div class="reco-name">Asistente de formulación</div>
+        <div class="reco-role">análisis en tiempo real · microbiología aplicada</div>
+      </div>
+    </div>
+    <div class="reco-list" id="recoList"></div>
+  </div>
+
+  <div class="disclaimer">
+    <b>Simulación educativa.</b> Modela tendencias con base en literatura (curva de eficacia del isopropanol, fórmula OMS para sanitizantes).<br>
+    No sustituye validación de laboratorio. No formules antisépticos para uso clínico sin control profesional.
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   MODELO DE COMPONENTES  (volúmenes en mL)
+   ========================================================= */
+const COMP = {
+  peroxido: {
+    name:"Peróxido de hidrógeno", sub:"agua oxigenada · 3%", color:"#a78bfa",
+    vol:30, max:120, conc:0.03, removable:false,
+    sci:"Oxidante. En la fórmula de la OMS se añade a 0.125% final no para desinfectar la piel, sino para destruir esporas bacterianas dentro del propio producto. A 3% es irritante con uso repetido y aporta poca acción germicida sobre piel intacta."
+  },
+  alcohol: {
+    name:"Alcohol isopropílico", sub:"isopropanol · 91%", color:"#4fd1c8",
+    vol:30, max:120, conc:0.91, removable:false,
+    sci:"El verdadero desinfectante: desnaturaliza proteínas y disuelve la membrana lipídica. Óptimo entre 60–80%. NECESITA agua para actuar; por eso 70% es más eficaz que 91% (a 90%+ se evapora antes de actuar y coagula una capa superficial que protege al microbio)."
+  },
+  aloeDrink: {
+    name:"Bebida de aloe vera", sub:"producto de consumo · con azúcar", color:"#8bd450",
+    vol:30, max:120, conc:0, sugar:0.05, humect:0.3, removable:false,
+    sci:"~99% agua + azúcares. Hidrata, pero el azúcar deja residuo pegajoso, alimenta bacterias y arruina la espuma. Para esta fórmula es mejor sustituirla por agua destilada (para ajustar el alcohol) y gel de aloe cosmético (sin azúcar)."
+  },
+  jabon: {
+    name:"Jabón líquido cítrico", sub:"surfactante + aroma", color:"#86efac",
+    vol:10, max:80, conc:0, surf:1, scent:3, removable:false,
+    sci:"Surfactante: rompe membranas y arrastra microbios, aporta el aroma y, sobre todo, es lo que permite que la mezcla haga espuma en el dispensador. En exceso reseca e irrita."
+  }
+};
+const OPT = {
+  agua: {
+    name:"Agua destilada", sub:"diluyente / ajuste", color:"#7dd3fc",
+    vol:0, max:120, conc:0, removable:true,
+    sci:"Lleva el alcohol al rango óptimo 60–80% y mejora el tacto. Sin agua, el isopropanol concentrado actúa peor. Es el ingrediente clave para 'afinar' la potencia."
+  },
+  glicerina: {
+    name:"Glicerina", sub:"humectante · OMS 1.45%", color:"#fcd34d",
+    vol:0, max:20, conc:0, humect:2.2, visc:1.2, removable:true,
+    sci:"Humectante que retiene agua y protege la piel del resecamiento del alcohol (la OMS la incluye al 1.45%). Sube un poco la viscosidad: en exceso resta espuma."
+  },
+  aceite: {
+    name:"Aceite esencial cítrico", sub:"fragancia · 0.1–0.5%", color:"#fb923c",
+    vol:0, max:6, conc:0, scent:16, removable:true,
+    sci:"Aroma potente en dosis mínimas; algunos cítricos tienen acción antimicrobiana leve. Ojo: pueden ser fotosensibilizantes (manchas con el sol) y alergénicos. Menos es más."
+  },
+  aloeGel: {
+    name:"Aloe vera gel cosmético", sub:"humectante sin azúcar", color:"#34d399",
+    vol:0, max:40, conc:0, humect:1, visc:4, removable:true,
+    sci:"Alternativa superior a la bebida: hidrata sin azúcar ni residuo pegajoso. Pero espesa la mezcla: en exceso la vuelve gel y deja de ser espumable."
+  }
+};
+
+/* =========================================================
+   ESPECIES BACTERIANAS  (microbiota cutánea real)
+   resist = factor de supervivencia relativo al alcohol
+   ========================================================= */
+const SPECIES = {
+  epi:  {name:"S. epidermidis", desc:"comensal · inofensiva", color:"#e8e2cf", shape:"coccus", resist:1.00, n:38},
+  aureus:{name:"S. aureus", desc:"Gram+ · potencial patógeno", color:"#e0a83a", shape:"coccus", resist:0.97, n:22},
+  micro:{name:"M. luteus", desc:"tétradas · pigmentada", color:"#f0d84a", shape:"coccus", resist:0.92, n:14},
+  acnes:{name:"C. acnes", desc:"poros · ligada al acné", color:"#d98c7a", shape:"rod", resist:0.78, n:12}
+};
+
+/* =========================================================
+   ESTADO + CÁLCULO DE MÉTRICAS
+   ========================================================= */
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+function alcoholKill(p){
+  // curva real de eficacia del isopropanol (vegetativas, ~30s contacto)
+  if(p<=8) return 0.02;
+  if(p<60) return 0.05 + (p-8)/52*0.80;          // sube hasta ~0.85 a 60%
+  if(p<=80) return 0.85 + (p-60)/20*0.12;         // meseta óptima 0.85→0.97
+  return Math.max(0.80, 0.97 - (p-80)/20*0.10);   // desciende sobre 80%
+}
+
+function metrics(){
+  const all = {...COMP, ...OPT};
+  let total=0, alcPure=0, perPure=0, sugar=0, surf=0, scent=0, humect=0, viscAdd=0;
+  for(const k in all){
+    const c=all[k], v=c.vol;
+    total+=v;
+    if(c.conc===0.91) alcPure+=v*0.91;
+    if(c.conc===0.03) perPure+=v*0.03;
+    if(c.sugar) sugar+=v*c.sugar;
+    if(c.surf) surf+=v*c.surf;
+    if(c.scent) scent+=v*c.scent;
+    if(c.humect) humect+=v*c.humect;
+    if(c.visc) viscAdd+=v*c.visc;
+  }
+  total=total||1;
+  const alcF = alcPure/total*100;
+  const perF = perPure/total*100;
+  const sugarPct = sugar/total*100;
+  const surfPct = surf/total*100;
+
+  // eficacia
+  let eff = alcoholKill(alcF);
+  eff += clamp(perF/0.5,0,1)*0.04;          // refuerzo peróxido (pequeño)
+  eff += clamp(surfPct/5,0,1)*0.05;          // refuerzo surfactante
+  eff -= clamp(sugarPct/3,0,1)*0.07;         // residuo azucarado protege microbios
+  eff = clamp(eff,0,0.999);
+
+  // viscosidad (cP) — agua≈2; necesita ser baja para espuma
+  const visc = 2 + viscAdd/total*100 + sugarPct*0.6;
+  const foamReady = (visc<22) && surf>0;
+  const foamScore = surf>0 ? clamp(100*(1-clamp((visc-4)/26,0,1)),0,100) : 0;
+
+  // aroma
+  let aroma = 30 + clamp(scent/total*100,0,55) - clamp(alcF-50,0,40)*0.5 - clamp(perF*6,0,16) - clamp(sugarPct-3,0,6)*2;
+  aroma = clamp(aroma,0,100);
+
+  // piel
+  let skin = 100 - clamp(alcF-55,0,40)*1.0 - clamp(perF,0,5)*6 - clamp(sugarPct,0,6)*3 + clamp(humect/total*100*8,0,32);
+  skin = clamp(skin,0,100);
+
+  return {total,alcF,perF,sugarPct,surfPct,eff,visc,foamReady,foamScore,aroma,skin};
+}
+
+/* =========================================================
+   RENDER DE CONTROLES
+   ========================================================= */
+function buildSliders(obj, container){
+  container.innerHTML="";
+  for(const k in obj){
+    const c=obj[k];
+    const row=document.createElement("div");
+    row.className="comp";
+    row.innerHTML=`
+      <div class="comp-head">
+        <span class="dot" style="background:${c.color}"></span>
+        <div class="comp-name">${c.name}<div class="comp-sub">${c.sub}</div></div>
+        <button class="info-btn" data-sci="${k}">i</button>
+      </div>
+      <div class="slider-row">
+        <input type="range" min="0" max="${c.max}" step="${c.max<=6?0.1:(c.max<=20?0.5:1)}" value="${c.vol}" data-key="${k}">
+        <span class="val" id="v_${k}">${c.vol} <small>mL</small></span>
+      </div>
+      <div class="sci" id="sci_${k}">${c.sci}</div>`;
+    container.appendChild(row);
+  }
+}
+
+function bindControls(){
+  document.querySelectorAll('input[type=range]').forEach(inp=>{
+    inp.addEventListener('input',()=>{
+      const k=inp.dataset.key;
+      const v=parseFloat(inp.value);
+      (COMP[k]||OPT[k]).vol=v;
+      document.getElementById('v_'+k).innerHTML=`${v} <small>mL</small>`;
+      update();
+    });
+  });
+  document.querySelectorAll('.info-btn').forEach(b=>{
+    b.addEventListener('click',()=>{
+      document.getElementById('sci_'+b.dataset.sci).classList.toggle('open');
+    });
+  });
+}
+
+/* =========================================================
+   ACTUALIZAR UI (métricas + recomendaciones)
+   ========================================================= */
+const colorFor=(p)=> p<35?'var(--red)':p<65?'var(--amber)':'var(--lime)';
+
+function update(){
+  const m=metrics();
+  // alcohol
+  document.getElementById('alcVal').textContent=m.alcF.toFixed(1)+'%';
+  const alcBar=document.getElementById('alcBar');
+  alcBar.style.width=clamp(m.alcF,0,100)+'%';
+  alcBar.style.background = (m.alcF>=60&&m.alcF<=80)?'var(--lime)':(m.alcF>=45?'var(--amber)':'var(--red)');
+  document.getElementById('alcNote').textContent =
+    m.alcF<60?'⚠ por debajo del umbral germicida (60%)':
+    m.alcF<=80?'✓ en rango óptimo bactericida':'⚠ demasiado alto: evapora antes de actuar';
+  // peróxido
+  document.getElementById('perVal').textContent=m.perF.toFixed(2)+'%';
+  const perBar=document.getElementById('perBar');
+  perBar.style.width=clamp(m.perF*20,0,100)+'%';
+  perBar.style.background = m.perF>1.5?'var(--red)':m.perF>0?'var(--cyan)':'var(--txt-faint)';
+  // eficacia
+  const effPct=m.eff*100;
+  document.getElementById('effVal').textContent=effPct.toFixed(0)+'%';
+  const effBar=document.getElementById('effBar');
+  effBar.style.width=effPct+'%';
+  effBar.style.background=colorFor(effPct);
+  // viscosidad
+  document.getElementById('viscVal').textContent=m.visc.toFixed(1);
+  const viscBar=document.getElementById('viscBar');
+  viscBar.style.width=clamp(m.visc/40*100,0,100)+'%';
+  viscBar.style.background = m.visc<22?'var(--lime)':'var(--red)';
+  document.getElementById('foamChip').innerHTML = m.foamReady
+    ? '<span class="chip ok">✓ espumable en dispensador</span>'
+    : '<span class="chip bad">✗ no apta para espuma'+(m.surfPct<=0?' (falta surfactante)':' (muy espesa)')+'</span>';
+  // aroma
+  document.getElementById('aromaVal').textContent=m.aroma.toFixed(0)+'/100';
+  const aromaBar=document.getElementById('aromaBar');
+  aromaBar.style.width=m.aroma+'%';
+  aromaBar.style.background=colorFor(m.aroma);
+  // piel
+  document.getElementById('skinVal').textContent=m.skin.toFixed(0)+'/100';
+  const skinBar=document.getElementById('skinBar');
+  skinBar.style.width=m.skin+'%';
+  skinBar.style.background=colorFor(m.skin);
+  // total
+  document.getElementById('totVal').textContent=m.total.toFixed(0)+' mL';
+  document.getElementById('ratioNote').textContent =
+    `peróxido ${COMP.peroxido.vol} · alcohol ${COMP.alcohol.vol} · aloe ${COMP.aloeDrink.vol} · jabón ${COMP.jabon.vol} mL`;
+
+  buildRecos(m);
+  return m;
+}
+
+/* =========================================================
+   MOTOR DE RECOMENDACIONES
+   ========================================================= */
+function buildRecos(m){
+  const r=[];
+  // ALCOHOL — eje central
+  if(m.alcF<45) r.push(['bad','✕',`<b>No desinfecta.</b> El alcohol final está en ${m.alcF.toFixed(0)}%, muy por debajo del 60% necesario. Sube el alcohol 91% o reduce los diluyentes (aloe/agua).`]);
+  else if(m.alcF<60) r.push(['warn','!',`Alcohol en ${m.alcF.toFixed(0)}%: insuficiente. Acércate al rango 60–80% subiendo isopropanol.`]);
+  else if(m.alcF<=80) r.push(['ok','✓',`<b>Alcohol en ${m.alcF.toFixed(0)}%</b> — punto dulce bactericida. Aquí mata membranas con suficiente tiempo de contacto.`]);
+  else r.push(['warn','!',`Alcohol en ${m.alcF.toFixed(0)}%: demasiado alto. Se evapora antes de actuar y reseca. Añade <b>agua destilada</b> para bajarlo a ~70%.`]);
+
+  // AGUA OXIGENADA
+  if(m.perF>1.5) r.push(['warn','!',`Peróxido al ${m.perF.toFixed(1)}%: irritante con uso frecuente. En sanitizantes solo se necesita ~0.125% (antiesporas), no como germicida de piel.`]);
+  else if(m.perF>0 && m.perF<0.3) r.push(['ok','✓',`Peróxido a nivel traza: bien para mantener el producto libre de esporas, como en la fórmula OMS.`]);
+
+  // AZÚCAR / ALOE BEBIDA
+  if(COMP.aloeDrink.vol>0) r.push(['warn','!',`La <b>bebida de aloe</b> tiene azúcar: deja residuo pegajoso, alimenta bacterias y resta espuma. Cámbiala por <b>agua destilada</b> + <b>gel de aloe cosmético</b>.`]);
+
+  // ESPUMA / VISCOSIDAD
+  if(m.surfPct<=0) r.push(['bad','✕',`Sin surfactante no hay espuma. Mantén algo de <b>jabón cítrico</b> (3–5 mL) para que el dispensador de espuma funcione.`]);
+  else if(!m.foamReady) r.push(['warn','!',`Mezcla muy espesa (${m.visc.toFixed(0)} cP) para espuma. Reduce el gel de aloe/glicerina o añade agua.`]);
+  else r.push(['ok','✓',`Consistencia líquida (${m.visc.toFixed(0)} cP) con surfactante: <b>lista para dispensador de espuma</b>.`]);
+
+  // PIEL
+  if(m.skin<55) r.push(['warn','!',`Va a resecar/irritar la piel (${m.skin.toFixed(0)}/100). Añade <b>glicerina</b> (~1.5%) o gel de aloe como humectante.`]);
+  else if(OPT.glicerina.vol===0 && m.alcF>=60) r.push(['ok','✓',`Tip: 1–1.5 mL de <b>glicerina</b> harían el alcohol mucho más amable con la piel.`]);
+
+  // AROMA
+  if(m.aroma<40) r.push(['warn','!',`Domina el olor a alcohol. Sube un poco el jabón cítrico o añade 2–3 gotas de <b>aceite esencial</b> para enmascararlo.`]);
+  else if(OPT.aceite.vol>2) r.push(['warn','!',`Mucho aceite esencial cítrico: riesgo de fotosensibilidad y alergia. Bastan 0.1–0.5%.`]);
+  else if(m.aroma>=65) r.push(['ok','✓',`Buen perfil de aroma: el cítrico equilibra la nota medicinal del alcohol.`]);
+
+  // VEREDICTO GLOBAL
+  if(m.alcF>=60 && m.alcF<=80 && m.foamReady && m.skin>=55)
+    r.push(['ok','★',`<b>Fórmula viable.</b> Desinfecta, es espumable, huele bien y cuida la piel. Cárgala con "receta óptima" si quieres afinar al 70%.`]);
+
+  const list=document.getElementById('recoList');
+  list.innerHTML="";
+  r.slice(0,8).forEach(([lvl,ic,txt])=>{
+    const d=document.createElement('div');
+    d.className='reco '+lvl;
+    d.innerHTML=`<div class="reco-icon">${ic}</div><div>${txt}</div>`;
+    list.appendChild(d);
+  });
+}
+
+/* =========================================================
+   RECETA ÓPTIMA  (alcohol final ≈ 70%, espumable)
+   ========================================================= */
+function loadOptimal(){
+  COMP.peroxido.vol=4;     // ~0.12% H2O2 final
+  COMP.alcohol.vol=77;     // 77*0.91/100 ≈ 70%
+  COMP.aloeDrink.vol=0;    // fuera el azúcar
+  COMP.jabon.vol=3;        // espuma + aroma
+  OPT.agua.vol=13;
+  OPT.glicerina.vol=1.5;
+  OPT.aceite.vol=0.4;
+  OPT.aloeGel.vol=1;
+  syncSliders();
+  update();
+}
+function syncSliders(){
+  document.querySelectorAll('input[type=range]').forEach(inp=>{
+    const k=inp.dataset.key, v=(COMP[k]||OPT[k]).vol;
+    inp.value=v;
+    document.getElementById('v_'+k).innerHTML=`${v} <small>mL</small>`;
+  });
+}
+
+/* =========================================================
+   SIMULACIÓN VISUAL  (canvas)
+   ========================================================= */
+const canvas=document.getElementById('stage');
+const ctx=canvas.getContext('2d');
+let W,H,DPR;
+let bacteria=[], pores=[], cells=[], foam=null, killPct=0;
+
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  const rect=canvas.getBoundingClientRect();
+  W=rect.width; H=rect.height;
+  canvas.width=W*DPR; canvas.height=H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  buildScenery();
+}
+function buildScenery(){
+  cells=[]; pores=[];
+  for(let i=0;i<46;i++){
+    cells.push({x:Math.random()*W,y:Math.random()*H,r:30+Math.random()*55,
+      hue:18+Math.random()*14, a:0.04+Math.random()*0.05});
+  }
+  for(let i=0;i<6;i++){
+    pores.push({x:60+Math.random()*(W-120),y:60+Math.random()*(H-120),r:9+Math.random()*7});
+  }
+}
+function spawn(){
+  bacteria=[];
+  const keys=Object.keys(SPECIES);
+  keys.forEach(sk=>{
+    const sp=SPECIES[sk];
+    let placed=0;
+    while(placed<sp.n){
+      let cx,cy;
+      if(sk==='acnes' && pores.length){
+        const p=pores[Math.floor(Math.random()*pores.length)];
+        cx=p.x+(Math.random()-0.5)*p.r*1.6;
+        cy=p.y+(Math.random()-0.5)*p.r*1.6;
+      }else{
+        cx=40+Math.random()*(W-80);
+        cy=40+Math.random()*(H-80);
+      }
+      // cluster
+      const csize = sk==='acnes'?1:(2+Math.floor(Math.random()*4));
+      for(let j=0;j<csize && placed<sp.n;j++){
+        bacteria.push({
+          sp:sk, color:sp.color, shape:sp.shape, resist:sp.resist,
+          bx:cx+(Math.random()-0.5)*16, by:cy+(Math.random()-0.5)*16,
+          x:0,y:0,
+          r: sp.shape==='rod'? (5+Math.random()*2) : (3.4+Math.random()*1.6),
+          len: sp.shape==='rod'? (11+Math.random()*5):0,
+          ang:Math.random()*Math.PI,
+          phase:Math.random()*Math.PI*2,
+          alive:true, deathT:0, scale:1, alpha:1
+        });
+        placed++;
+      }
+    }
+  });
+}
+
+function drawSkin(){
+  const g=ctx.createRadialGradient(W*0.5,H*0.42,30,W*0.5,H*0.5,W*0.75);
+  g.addColorStop(0,'#3a241a'); g.addColorStop(0.55,'#2a180f'); g.addColorStop(1,'#160c07');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // células epidérmicas (blobs)
+  cells.forEach(c=>{
+    const cg=ctx.createRadialGradient(c.x,c.y,0,c.x,c.y,c.r);
+    cg.addColorStop(0,`hsla(${c.hue},45%,55%,${c.a})`);
+    cg.addColorStop(1,'transparent');
+    ctx.fillStyle=cg; ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,7);ctx.fill();
+  });
+  // poros
+  pores.forEach(p=>{
+    const pg=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*1.8);
+    pg.addColorStop(0,'rgba(10,4,2,0.85)');
+    pg.addColorStop(0.6,'rgba(40,20,12,0.4)');
+    pg.addColorStop(1,'transparent');
+    ctx.fillStyle=pg;ctx.beginPath();ctx.arc(p.x,p.y,p.r*1.8,0,7);ctx.fill();
+  });
+}
+function drawBacterium(b,t){
+  ctx.save();
+  ctx.globalAlpha=b.alpha;
+  if(b.shape==='coccus'){
+    const g=ctx.createRadialGradient(b.x-b.r*0.35,b.y-b.r*0.35,b.r*0.15,b.x,b.y,b.r*b.scale);
+    g.addColorStop(0,'#ffffff');
+    g.addColorStop(0.25,b.color);
+    g.addColorStop(1,shade(b.color,-40));
+    ctx.fillStyle=g;
+    ctx.beginPath();ctx.arc(b.x,b.y,b.r*b.scale,0,7);ctx.fill();
+    ctx.strokeStyle=shade(b.color,-55);ctx.lineWidth=0.6;ctx.stroke();
+  }else{
+    ctx.translate(b.x,b.y);ctx.rotate(b.ang+Math.sin(t*0.001+b.phase)*0.15);
+    const L=b.len*b.scale, r=b.r*b.scale;
+    const g=ctx.createLinearGradient(-L/2,0,L/2,0);
+    g.addColorStop(0,shade(b.color,-30));g.addColorStop(0.5,b.color);g.addColorStop(1,shade(b.color,-30));
+    ctx.fillStyle=g;
+    roundRect(-L/2,-r,L,r*2,r);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.28)';
+    roundRect(-L/2+1,-r+1,L-2,r*0.7,r*0.5);ctx.fill();
+  }
+  ctx.restore();
+}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function shade(hex,amt){
+  let c=hex.replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');
+  let r=clamp(parseInt(c.slice(0,2),16)+amt,0,255);
+  let g=clamp(parseInt(c.slice(2,4),16)+amt,0,255);
+  let b=clamp(parseInt(c.slice(4,6),16)+amt,0,255);
+  return `rgb(${r},${g},${b})`;
+}
+
+function drawFoam(t){
+  if(!foam) return;
+  const p=(t-foam.start)/foam.dur;
+  if(p>=1){foam=null;return;}
+  const x=p*(W+160)-80;
+  const grad=ctx.createLinearGradient(x-90,0,x+30,0);
+  grad.addColorStop(0,'rgba(230,250,240,0)');
+  grad.addColorStop(0.5,'rgba(225,248,238,0.55)');
+  grad.addColorStop(1,'rgba(200,235,225,0.0)');
+  ctx.fillStyle=grad;ctx.fillRect(x-90,0,120,H);
+  // burbujas
+  ctx.save();
+  for(let i=0;i<foam.bub.length;i++){
+    const bb=foam.bub[i];
+    const bx=x-bb.off; if(bx<-10||bx>W+10) continue;
+    ctx.globalAlpha=0.5*(1-p*0.4);
+    ctx.fillStyle='rgba(255,255,255,0.7)';
+    ctx.beginPath();ctx.arc(bx,bb.y,bb.r,0,7);ctx.fill();
+    ctx.globalAlpha=0.25;
+    ctx.strokeStyle='rgba(180,255,220,0.8)';ctx.lineWidth=0.7;ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function vignette(){
+  const v=ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,W*0.72);
+  v.addColorStop(0,'transparent');v.addColorStop(1,'rgba(0,0,0,0.55)');
+  ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+
+function loop(t){
+  ctx.clearRect(0,0,W,H);
+  drawSkin();
+  let alive=0;
+  const counts={epi:0,aureus:0,micro:0,acnes:0};
+  bacteria.forEach(b=>{
+    if(b.alive){
+      b.x=b.bx+Math.sin(t*0.0015+b.phase)*2.2;
+      b.y=b.by+Math.cos(t*0.0013+b.phase*1.3)*2.2;
+      alive++; counts[b.sp]++;
+      drawBacterium(b,t);
+    }else if(b.deathT){
+      const dp=clamp((t-b.deathT)/650,0,1);
+      b.scale=1-dp*0.7; b.alpha=1-dp;
+      b.x=b.bx;b.y=b.by;
+      if(dp<1) drawBacterium(b,t);
+    }
+  });
+  drawFoam(t);
+  vignette();
+  document.getElementById('liveCount').textContent=alive;
+  updateLegend(counts);
+  requestAnimationFrame(loop);
+}
+
+function updateLegend(counts){
+  const lg=document.getElementById('legend');
+  if(!lg.dataset.built){
+    lg.innerHTML=Object.keys(SPECIES).map(k=>
+      `<div class="legend-item" title="${SPECIES[k].desc}"><span class="lg-dot" style="background:${SPECIES[k].color}"></span>${SPECIES[k].name}<span id="lg_${k}">0</span></div>`
+    ).join('');
+    lg.dataset.built=1;
+  }
+  for(const k in counts){const e=document.getElementById('lg_'+k); if(e)e.textContent=counts[k];}
+}
+
+/* APLICAR FÓRMULA → mata según eficacia */
+function applyFormula(){
+  const m=update();
+  killPct=m.eff*100;
+  const kn=document.getElementById('killNum');
+  kn.innerHTML=`${killPct.toFixed(0)}%<small>eficacia desinfectante</small>`;
+  kn.style.color=colorFor(killPct);
+
+  // foam sweep
+  const now=performance.now();
+  foam={start:now,dur:1300,bub:[]};
+  for(let i=0;i<60;i++) foam.bub.push({off:Math.random()*90,y:Math.random()*H,r:1.5+Math.random()*4});
+
+  // matar bacterias escalonado tras el paso de la espuma
+  bacteria.forEach(b=>{
+    if(!b.alive) return;
+    const pKill=m.eff*b.resist;
+    if(Math.random()<pKill){
+      const sweepDelay = (b.bx/W)*900 + 150 + Math.random()*250;
+      setTimeout(()=>{ if(b.alive){b.alive=false;b.deathT=performance.now();} }, sweepDelay);
+    }
+  });
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
+buildSliders(COMP,document.getElementById('components'));
+buildSliders(OPT,document.getElementById('optionals'));
+bindControls();
+resize();
+spawn();
+update();
+requestAnimationFrame(loop);
+
+window.addEventListener('resize',()=>{const old=W;resize();spawn();});
+document.getElementById('applyBtn').addEventListener('click',applyFormula);
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  spawn();
+  document.getElementById('killNum').innerHTML='—<small>eficacia desinfectante</small>';
+  document.getElementById('killNum').style.color='var(--txt-dim)';
+});
+document.getElementById('optBtn').addEventListener('click',loadOptimal);
+</script>
+</body>
+</html>
